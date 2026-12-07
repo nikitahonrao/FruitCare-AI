@@ -1,17 +1,15 @@
-
 import { useState } from "react";
-import { Bot, X } from "lucide-react";
+import { Bot, RotateCcw, X } from "lucide-react";
 import ChatPanel from "./ChatPanel";
 
-function FloatingChatbot() {
+function FloatingChatbot({ messages, setMessages, onResetChat }) {
   const [isOpen, setIsOpen] = useState(false);
+  const canReset = Array.isArray(messages) && messages.length > 1 && onResetChat;
 
   return (
     <div className="floating-chatbot">
-
       {isOpen && (
         <div className="floating-chat-window">
-
           <div className="floating-chat-header">
             <div>
               <Bot size={23} />
@@ -21,17 +19,29 @@ function FloatingChatbot() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label="Close chatbot"
-            >
-              <X size={22} />
-            </button>
+            <div className="floating-chat-actions">
+              {canReset && (
+                <button
+                  type="button"
+                  onClick={onResetChat}
+                  aria-label="Clear conversation"
+                  title="Clear conversation"
+                >
+                  <RotateCcw size={18} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close chatbot"
+              >
+                <X size={22} />
+              </button>
+            </div>
           </div>
 
-          <ChatPanel />
-
+          <ChatPanel messages={messages} setMessages={setMessages} />
         </div>
       )}
 
@@ -43,7 +53,6 @@ function FloatingChatbot() {
       >
         {isOpen ? <X size={27} /> : <Bot size={27} />}
       </button>
-
     </div>
   );
 }

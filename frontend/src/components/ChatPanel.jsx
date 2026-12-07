@@ -1,20 +1,18 @@
-
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Send, Bot, User, LoaderCircle } from "lucide-react";
+import { INITIAL_CHAT_MESSAGE } from "../constants/chat";
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "http://127.0.0.1:5000";
 
-function ChatPanel() {
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Hello! 🌱 Welcome to FruitCare AI. I am your agricultural assistant. Ask me anything about Fig, Dragon Fruit, plant diseases or crop care!"
-    }
-  ]);
+function ChatPanel({ messages: externalMessages, setMessages: setExternalMessages }) {
+  const [internalMessages, setInternalMessages] = useState([INITIAL_CHAT_MESSAGE]);
+  const messages = externalMessages ?? internalMessages;
+  const setMessages = setExternalMessages ?? setInternalMessages;
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,9 +43,11 @@ function ChatPanel() {
         `${API_URL}/api/chat`,
         {
           messages: updatedMessages
-            .filter((message, index) => index !== 0)
+            .filter((_, index) => index !== 0)
             .slice(-12)
-        }
+            .map(({ role, content }) => ({ role, content }))
+        },
+        { timeout: 30000 }
       );
 
       setMessages((previous) => [
@@ -57,11 +57,10 @@ function ChatPanel() {
           content: response.data.reply
         }
       ]);
-
     } catch (error) {
       const errorMessage =
         error.response?.data?.error ||
-        "Unable to connect to FruitCare AI. Please try again.";
+        "Unable to connect to FruitCare AI. Check whether Flask is running and try again.";
 
       setMessages((previous) => [
         ...previous,
@@ -70,7 +69,6 @@ function ChatPanel() {
           content: `Sorry! ${errorMessage}`
         }
       ]);
-
     } finally {
       setLoading(false);
     }
@@ -90,9 +88,7 @@ function ChatPanel() {
 
   return (
     <div className="chat-panel">
-
       <div className="chat-messages">
-
         {messages.length === 1 && (
           <div className="chat-suggestions">
             <h3>Suggested questions</h3>
@@ -128,7 +124,15 @@ function ChatPanel() {
             </div>
 
             <div className="chat-bubble">
-              <p>{message.content}</p>
+              {message.role === "assistant" ? (
+                <div className="chat-message-content">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {message.content}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <p>{message.content}</p>
+              )}
             </div>
           </div>
         ))}
@@ -170,7 +174,6 @@ function ChatPanel() {
           <Send size={20} />
         </button>
       </form>
-
     </div>
   );
 }

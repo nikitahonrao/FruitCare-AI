@@ -126,9 +126,11 @@ function Detection() {
           </p>
         </div>
 
-        <div className="ai-status">
+        <div className={fruit === "dragon" ? "ai-status live" : "ai-status"}>
           <span></span>
-          Mock API Mode
+          {fruit === "dragon"
+            ? "YOLO26 Dragon Fruit Model"
+            : "Fig: Mock API Mode"}
         </div>
       </div>
 
@@ -324,15 +326,84 @@ function Detection() {
               <h3>Prediction Result</h3>
             </div>
 
-            <span className="mock-badge">
-              DEMO RESULT
-            </span>
+            {result.is_mock === false ? (
+              <span className="live-badge">
+                YOLO26 LIVE RESULT
+              </span>
+            ) : (
+              <span className="mock-badge">
+                DEMO RESULT
+              </span>
+            )}
           </div>
 
           <div className="result-body">
 
             <div className="result-image">
-              <img src={preview} alt="Analyzed fruit" />
+              <div className="result-image-wrapper">
+                <img src={preview} alt="Analyzed fruit" />
+
+                {result.detections?.length > 0 &&
+                  result.image_size?.width > 0 &&
+                  result.image_size?.height > 0 && (
+                    <svg
+                      className="bbox-overlay"
+                      viewBox={`0 0 ${result.image_size.width} ${result.image_size.height}`}
+                      preserveAspectRatio="none"
+                    >
+                      {result.detections.map((det, idx) => {
+                        const baseDim = Math.max(
+                          result.image_size.width,
+                          result.image_size.height
+                        );
+                        const strokeW = Math.max(2, baseDim * 0.0045);
+                        const fontSize = Math.max(12, baseDim * 0.024);
+                        const color = det.is_healthy ? "#22c55e" : "#ef4444";
+                        const boxW = Math.max(1, det.bbox.x2 - det.bbox.x1);
+                        const boxH = Math.max(1, det.bbox.y2 - det.bbox.y1);
+                        const labelText = `${det.class_name} ${det.confidence}%`;
+                        const tagHeight = fontSize * 1.45;
+                        const tagY =
+                          det.bbox.y1 >= tagHeight + 4
+                            ? det.bbox.y1 - tagHeight
+                            : det.bbox.y1;
+
+                        return (
+                          <g key={`${det.class_name}-${idx}`}>
+                            <rect
+                              x={det.bbox.x1}
+                              y={det.bbox.y1}
+                              width={boxW}
+                              height={boxH}
+                              fill="none"
+                              stroke={color}
+                              strokeWidth={strokeW}
+                            />
+                            <rect
+                              x={det.bbox.x1}
+                              y={tagY}
+                              width={Math.min(
+                                result.image_size.width - det.bbox.x1,
+                                labelText.length * fontSize * 0.6 + fontSize * 0.8
+                              )}
+                              height={tagHeight}
+                              fill={color}
+                            />
+                            <text
+                              x={det.bbox.x1 + fontSize * 0.35}
+                              y={tagY + fontSize * 1.05}
+                              fill="#ffffff"
+                              fontSize={fontSize}
+                              fontWeight="700"
+                            >
+                              {labelText}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  )}
+              </div>
             </div>
 
             <div className="result-details">
@@ -343,13 +414,25 @@ function Detection() {
 
               <h2>{result.prediction}</h2>
 
-              <span className="disease-status">
+              <span
+                className={
+                  result.status === "Healthy"
+                    ? "disease-status healthy"
+                    : result.status === "No Detection"
+                    ? "disease-status neutral"
+                    : "disease-status"
+                }
+              >
                 {result.status}
               </span>
 
               <div className="confidence-box">
                 <div className="confidence-header">
-                  <strong>Prediction confidence</strong>
+                  <strong>
+                    {result.is_mock === false
+                      ? "Top detection confidence"
+                      : "Prediction confidence"}
+                  </strong>
                   <strong>{result.confidence}%</strong>
                 </div>
 
@@ -367,13 +450,60 @@ function Detection() {
                 {result.description}
               </p>
 
-              <div className="mock-notice">
-                <AlertTriangle size={17} />
-                <p>
-                  This is a temporary mock prediction.
-                  It does not represent an actual AI diagnosis.
-                </p>
-              </div>
+              {Array.isArray(result.detections) && (
+                <div className="detections-panel">
+                  <div className="detections-header">
+                    <strong>
+                      Detected Regions ({result.detection_count ?? result.detections.length})
+                    </strong>
+                    <span>{result.model_type}</span>
+                  </div>
+
+                  {result.detections.length > 0 ? (
+                    <ul className="detections-list">
+                      {result.detections.map((det, idx) => (
+                        <li
+                          key={`${det.class_name}-item-${idx}`}
+                          className="detection-item"
+                        >
+                          <div className="detection-item-main">
+                            <span
+                              className={
+                                det.is_healthy
+                                  ? "detection-class healthy"
+                                  : "detection-class diseased"
+                              }
+                            >
+                              {det.class_name}
+                            </span>
+                            <span className="detection-confidence">
+                              {det.confidence}%
+                            </span>
+                          </div>
+                          <div className="detection-bbox">
+                            Box: [{Math.round(det.bbox.x1)}, {Math.round(det.bbox.y1)},{" "}
+                            {Math.round(det.bbox.x2)}, {Math.round(det.bbox.y2)}]
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="no-detections-note">
+                      No bounding boxes detected above the confidence threshold.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {result.is_mock !== false && (
+                <div className="mock-notice">
+                  <AlertTriangle size={17} />
+                  <p>
+                    This is a temporary mock prediction.
+                    It does not represent an actual AI diagnosis.
+                  </p>
+                </div>
+              )}
 
               <button
                 className="secondary-button"

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# API secrets
+.env
+backend/.env
+
+# React
+node_modules/
+frontend/dist/
+
+# Large datasets
+dragon_fruit/train/
+dragon_fruit/valid/
+dragon_fruit/test/

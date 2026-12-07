@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 4
+names: ['Bad_Fruit', 'Bad_Leaf', 'Good_Fruit', 'Good_Leaf']
+
+roboflow:
+  workspace: shrutis-workspace-jch7a
+  project: dragon_fruit_object_detection-jqsqf
+  version: 2
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/shrutis-workspace-jch7a/dragon_fruit_object_detection-jqsqf/dataset/2

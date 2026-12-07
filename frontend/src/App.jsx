@@ -10,6 +10,7 @@ import DiseaseLibrary from "./pages/DiseaseLibrary";
 import Chatbot from "./pages/Chatbot";
 
 import FloatingChatbot from "./components/FloatingChatbot";
+import { INITIAL_CHAT_MESSAGE } from "./constants/chat";
 
 import "./App.css";
 
@@ -25,6 +26,11 @@ const pageTitles = {
 
 function App() {
   const [activePage, setActivePage] = useState("dashboard");
+  const [chatMessages, setChatMessages] = useState([INITIAL_CHAT_MESSAGE]);
+
+  const resetChat = () => {
+    setChatMessages([INITIAL_CHAT_MESSAGE]);
+  };
 
   const renderPage = () => {
     switch (activePage) {
@@ -38,7 +44,13 @@ function App() {
         return <DiseaseLibrary />;
 
       case "chatbot":
-        return <Chatbot />;
+        return (
+          <Chatbot
+            messages={chatMessages}
+            setMessages={setChatMessages}
+            onResetChat={resetChat}
+          />
+        );
 
       default:
         return (
@@ -69,7 +81,13 @@ function App() {
         </footer>
       </main>
 
-      <FloatingChatbot />
+      {activePage !== "chatbot" && (
+        <FloatingChatbot
+          messages={chatMessages}
+          setMessages={setChatMessages}
+          onResetChat={resetChat}
+        />
+      )}
     </div>
   );
 }
